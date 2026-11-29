@@ -1,0 +1,9 @@
+{
+  "name": "restock-radar",
+  "version": "1.0.0",
+  "description": "Tells a small shop what to reorder this week, how much, and how much cash is tied up in slow stock.",
+  "private": true,
+  "scripts": { "test": "node tests/run.js" },
+  "devDependencies": { "jsdom": "^24.0.0" },
+  "license": "MIT"
+}
