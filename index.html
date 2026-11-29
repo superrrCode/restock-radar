@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Restock Radar · Paurnami Jayakumar</title>
+<meta name="description" content="Restock Radar tells a small shop what to reorder this week, how much, and how much cash is tied up in slow stock.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a shop owner's Monday-morning answer, exact and calm
+   IDEA a stockroom shelf board: one row per product, a bar for how many weeks of stock are left, a tick where the supplier's lead time falls
+   PICTURE weeks-of-cover rows sorted by urgency, coloured by status, with the reorder list beside them
+   COLOUR white ground, ink #14172b, carbon blue #2338b8, canary #fff1a6 field, stamp red #c81e2b (same family as the portfolio)
+   TYPE Archivo 800 display + Inter text, IBM Plex Mono for data
+   LAYOUT title and key figures across the top; board left, purchase list right; phone: figures, list, board, settings */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1118);--ink:light-dark(#14172b,#e8eaf4);--mute:light-dark(#4b5170,#a7adc6);--carbon:light-dark(#2338b8,#97a7ff);--canary:light-dark(#fff1a6,#26220f);--paper:light-dark(#ffffff,#171a25);--stamp:light-dark(#c81e2b,#ff7070);--amber:light-dark(#a35d00,#f2b45a);--rule:light-dark(#d8dbe7,#2d3142);--soft:light-dark(#f3f4f9,#151823);--track:light-dark(#eceef5,#22263a)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.6vw,48px);font-weight:800}
+h2{font-size:clamp(24px,3vw,32px);font-weight:800}
+h3{font-size:18px;font-weight:600}
+p{margin:0}
+a{color:var(--carbon)}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.nav{border-bottom:1px solid var(--rule);padding-block:12px}
+.nav .wrap{display:flex;flex-wrap:wrap;gap:6px 20px;justify-content:space-between;align-items:center}
+.nav b{font:800 17px Archivo,sans-serif}
+.nav a{font-size:15px}
+.top{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,6fr);gap:20px 48px;align-items:end}
+.lead{font-size:17px;color:var(--mute);margin-top:12px;max-width:56ch}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.fig{border-top:3px solid var(--ink);padding-top:8px}
+.fig strong{display:block;font:800 clamp(28px,3.6vw,42px)/1.05 Archivo,sans-serif;letter-spacing:-.02em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fig span{font-size:14px;color:var(--mute)}
+.fig.now{border-color:var(--stamp)}.fig.now strong{color:var(--stamp)}
+.fig.cash{border-color:var(--amber)}.fig.cash strong{color:var(--amber)}
+.desk{background:var(--canary);border-block:1px solid color-mix(in srgb,var(--carbon) 18%,transparent)}
+.controls{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:end;margin-bottom:18px}
+.ctl label{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
+.ctl output{font-weight:600;color:var(--carbon)}
+input[type=range]{width:min(260px,70vw);accent-color:var(--carbon);height:32px}
+select{font:16px Inter,sans-serif;padding:8px 10px;border-radius:8px;border:1px solid var(--rule);background:var(--paper);color:var(--ink);min-height:44px}
+.grid{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:22px;align-items:start}
+.panel{background:var(--paper);border:1px solid color-mix(in srgb,var(--carbon) 22%,var(--rule));border-radius:10px;padding:18px}
+.panel h2{font-size:22px}
+.panel .sub{font-size:14px;color:var(--mute);margin-top:4px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin:12px 0 4px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.board{list-style:none;margin:8px 0 0;padding:0}
+.board li{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 4.2em;gap:4px 12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--rule)}
+.board .nm{font-size:14px;font-weight:500;line-height:1.25}
+.board .nm small{display:block;color:var(--mute);font-weight:400;font-size:13px}
+.track{position:relative;height:18px;background:var(--track);border-radius:4px}
+.bar{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--carbon)}
+.bar.now,.bar.out{background:var(--stamp)}
+.bar.soon{background:var(--amber)}
+.bar.over,.bar.dead{background:color-mix(in srgb,var(--mute) 55%,transparent)}
+.tick{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.wk{font:500 14px "IBM Plex Mono",monospace;text-align:right;white-space:nowrap}
+.axis{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 4.2em;gap:12px;font-size:12px;color:var(--mute);margin-top:6px}
+.axis div{display:flex;justify-content:space-between}
+.tag{display:inline-block;font:700 11px/1 Archivo,sans-serif;letter-spacing:.04em;text-transform:uppercase;padding:4px 6px;border-radius:4px;border:1.5px solid currentColor;white-space:nowrap}
+.tag.now,.tag.out{color:var(--stamp)}.tag.soon{color:var(--amber)}.tag.ok{color:var(--carbon)}.tag.over,.tag.dead{color:var(--mute)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tfoot td{font-weight:600;border-bottom:0}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:10px 16px;border-radius:8px;border:0;background:var(--ink);color:var(--bg);cursor:pointer}
+.btn.alt{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}
+.btn.blue{background:var(--carbon);color:var(--paper)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--stamp);outline-offset:2px}
+.msg{font-size:13px;color:var(--mute);min-height:1.4em;margin-top:8px}
+.note{margin-top:12px;background:var(--soft);border-radius:8px;padding:14px;font-size:15px;white-space:pre-wrap}
+.empty{color:var(--mute);padding:14px 0}
+details.own{margin-top:18px;background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:14px 18px}
+details.own summary{cursor:pointer;font-weight:600;min-height:32px}
+details.own p{font-size:14px;color:var(--mute);margin-top:8px}
+textarea{width:100%;min-height:200px;margin-top:10px;font:14px/1.5 "IBM Plex Mono",monospace;color:var(--carbon);background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:10px;white-space:pre;overflow:auto}
+.ai input{font:16px Inter,sans-serif;padding:9px 10px;border:1px solid var(--rule);border-radius:6px;background:var(--paper);color:var(--ink);width:100%}
+.ai .row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px;margin-top:8px}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15em),1fr));gap:22px;margin-top:20px}
+.how p{color:var(--mute);font-size:15px;margin-top:6px}
+.how code{font:13px "IBM Plex Mono",monospace;background:var(--soft);padding:1px 4px;border-radius:4px;overflow-wrap:anywhere}
+.scroll{overflow-x:auto}
+footer{border-top:1px solid var(--rule);font-size:14px;color:var(--mute)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+@media(max-width:900px){.top,.grid{grid-template-columns:minmax(0,1fr)}.list{order:-1}}
+@media(max-width:600px){.figs{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.figs .fig:last-child{grid-column:1/-1}.board li,.axis{grid-template-columns:minmax(0,8em) minmax(0,1fr) 3.6em;gap:8px}textarea,select{font-size:16px}th,td{padding:6px 4px}}
+</style>
+</head>
+<body>
+<header class="nav band"><div class="wrap"><b>Restock Radar</b><a href="https://superrrcode.github.io/invoice-po-checker/">Paurnami Jayakumar · Portfolio</a></div></header>
+
+<section class="band"><div class="wrap top">
+<div><h1 id="title">What to reorder this week, and how much</h1>
+<p class="lead">Paste a shop's last eight weeks of sales and stock on hand. Restock Radar works out how many weeks each product will last, what to order before the supplier's lead time runs out, and how much cash is sitting in slow stock.</p></div>
+<div class="figs" aria-live="polite">
+<div class="fig now"><strong id="fNow">0</strong><span id="fNowL">products to order now</span></div>
+<div class="fig"><strong id="fSpend">$0</strong><span>estimated order cost</span></div>
+<div class="fig cash"><strong id="fCash">$0</strong><span>tied up in slow stock</span></div>
+</div>
+</div></section>
+
+<section class="band desk"><div class="wrap">
+<div class="controls">
+<div class="ctl"><label for="cover">Order enough to last <output id="coverOut">6</output> weeks after delivery</label><input id="cover" type="range" min="2" max="12" step="1" value="6"></div>
+<div class="ctl"><label for="svc">Safety stock</label><select id="svc"><option value="1.28">Lean (about 90% in stock)</option><option value="1.65" selected>Standard (about 95%)</option><option value="2.05">Careful (about 98%)</option></select></div>
+</div>
+<div class="grid">
+<div class="panel board-panel">
+<h2>Weeks of stock left</h2>
+<p class="sub">Each bar shows how long current stock lasts at recent sales. The black tick is the supplier's lead time: a bar that ends near or before its tick needs ordering now.</p>
+<div class="legend"><span><i style="background:var(--stamp)"></i>Order now</span><span><i style="background:var(--amber)"></i>Order soon</span><span><i style="background:var(--carbon)"></i>Healthy</span><span><i style="background:color-mix(in srgb,var(--mute) 55%,transparent)"></i>Overstocked or not selling</span></div>
+<ul class="board" id="board"></ul>
+<div class="axis" aria-hidden="true"><span></span><div><span>0</span><span>5</span><span>10</span><span>15</span><span>20+ wks</span></div><span></span></div>
+</div>
+<div class="panel list">
+<h2>Purchase list</h2>
+<p class="sub" id="listSub">Quantities rounded up to the supplier's pack size.</p>
+<div class="scroll"><table id="po"><thead><tr><th>Product</th><th class="n">Order</th><th class="n">Cost</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
+<div class="btns"><button class="btn" id="dl" type="button">Download CSV</button><button class="btn alt" id="cp" type="button">Copy list</button></div>
+<p class="msg" id="listMsg" role="status"></p>
+<h3 style="margin-top:20px">This week in plain words</h3>
+<div class="note" id="summary"></div>
+<details class="ai" style="margin-top:12px">
+<summary style="cursor:pointer;font-weight:600;min-height:32px">Rewrite for the owner with AI (optional)</summary>
+<p class="msg" id="aiState">Checking for an AI model on this page…</p>
+<div id="keyRow" hidden><p class="msg">Paste an OpenAI API key to use OpenAI. It stays in this tab's memory and is sent only to api.openai.com.</p>
+<div class="row"><input id="key" type="password" autocomplete="off" placeholder="sk-…" aria-label="OpenAI API key"><input id="model" value="gpt-5-mini" aria-label="Model name"></div></div>
+<div class="btns"><button class="btn blue" id="aiBtn" type="button">Rewrite summary</button></div>
+<p class="msg" id="aiMsg" role="status"></p>
+</details>
+</div>
+</div>
+<details class="own" id="own">
+<summary>Use your own sales data</summary>
+<p>One row per product: <code>sku,name,on_hand,lead_days,pack,unit_cost</code> then eight weekly unit sales, oldest first. Paste below or load a .csv file. Nothing leaves your browser.</p>
+<p><label class="btn alt" style="display:inline-flex;align-items:center;margin-top:8px" for="file">Load .csv file</label><input id="file" type="file" accept=".csv,text/csv,text/plain" style="position:absolute;opacity:0;width:1px;height:1px"> <button class="btn alt" id="reset" type="button" style="margin-top:8px">Restore example</button></p>
+<textarea id="csv" spellcheck="false" aria-label="Sales data as CSV"></textarea>
+<p class="msg" id="csvMsg" role="status"></p>
+</details>
+<p class="msg">Example data is an invented miniatures gift shop.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>How it decides</h2>
+<div class="how">
+<div><h3>Recent demand counts more</h3><p>Weekly demand is <code>0.7 × average of the last 4 weeks + 0.3 × average of the 4 before</code>, so a product that is picking up gets noticed early. If a product is out of stock, weeks with zero sales after it ran out are ignored, because zero sales there means no stock, not no demand.</p></div>
+<div><h3>A buffer for bad weeks</h3><p>Safety stock is <code>z × weekly variation × √(lead time in weeks)</code>. The setting above picks <code>z</code>: higher means fewer stock-outs but more cash on the shelf.</p></div>
+<div><h3>When and how much</h3><p>Order now when stock is at or below <code>demand during lead time + safety stock</code>. Order soon when it will get there within a week. The quantity tops stock up to cover the lead time plus the weeks you choose, rounded up to whole packs.</p></div>
+<div><h3>Cash in slow stock</h3><p>Anything with more than 16 weeks of cover, or no sales in eight weeks, counts as slow. Its value at cost is the cash you could free up with a promotion or by not reordering.</p></div>
+</div>
+</div></section>
+
+<footer class="band"><div class="wrap"><span>Built by Paurnami Jayakumar · <a href="mailto:paurnamijayakumar240@gmail.com">paurnamijayakumar240@gmail.com</a> · <a href="https://github.com/superrrCode/restock-radar">Code on GitHub</a></span><span>Example data is invented. Suggestions are for a person to review before ordering.</span></div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>'$'+n.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0});
+const SAMPLE=`sku,name,on_hand,lead_days,pack,unit_cost,w1,w2,w3,w4,w5,w6,w7,w8
+MN-001,Mini teacup set,14,21,6,4.20,9,10,12,11,13,14,15,16
+MN-002,Tiny bookshelf kit,40,21,4,7.80,6,5,7,6,5,6,7,6
+MN-003,Dollhouse LED lamp,8,14,10,3.10,12,11,13,12,14,12,13,15
+MN-004,Miniature cactus pot,120,14,12,1.40,5,4,3,4,2,3,2,1
+MN-005,Wooden tea tray,0,21,6,2.90,8,7,9,8,6,0,0,0
+MN-006,Mini cookbook replica,22,28,6,2.10,3,4,3,5,4,4,5,4
+MN-007,Puzzle box 1:12,35,30,5,9.50,2,1,2,2,1,1,2,1
+MN-008,Brass key set,60,21,10,1.90,0,0,0,0,0,0,0,0
+MN-009,Mini garden bench,18,21,4,6.40,3,3,4,3,4,5,4,5
+MN-010,Felt cat figurine,9,10,12,2.60,7,8,9,10,12,13,15,18
+MN-011,Tiny vinyl records,45,14,10,1.20,6,7,6,7,6,6,7,6
+MN-012,Holiday wreath mini,30,21,6,3.30,0,0,1,2,4,6,9,12
+MN-013,Mini picture frames (3),50,14,6,2.40,5,6,5,4,5,6,5,5
+MN-014,Dollhouse rug,16,21,4,5.10,2,3,2,2,3,2,3,2
+MN-015,Miniature bread loaf,6,7,12,0.90,10,9,11,10,12,11,10,11
+MN-016,Glass terrarium,25,28,2,11.00,1,1,0,1,1,1,0,1`;
+
+function splitCSV(line){const out=[];let cur='',q=false;for(let i=0;i<line.length;i++){const c=line[i];if(q){if(c==='"'&&line[i+1]==='"'){cur+='"';i++}else if(c==='"')q=false;else cur+=c}else if(c==='"')q=true;else if(c===','){out.push(cur);cur=''}else cur+=c}out.push(cur);return out.map(s=>s.trim())}
+function parseCSV(text){
+  const rows=[],errors=[];
+  const lines=text.split(/\r?\n/).filter(l=>l.trim());
+  lines.forEach((l,i)=>{
+    const f=splitCSV(l);
+    if(i===0&&/sku/i.test(f[0]))return;
+    if(f.length<14){errors.push(`Line ${i+1}: expected 14 columns, found ${f.length}`);return}
+    const nums=f.slice(2).map(Number);
+    if(nums.some(n=>!Number.isFinite(n)||n<0)){errors.push(`Line ${i+1}: numbers only after the name`);return}
+    rows.push({sku:f[0],name:f[1],onHand:nums[0],lead:nums[1],pack:Math.max(1,Math.round(nums[2])),cost:nums[3],sales:nums.slice(4,12)});
+  });
+  return{rows,errors};
+}
+const mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:0;
+const sd=a=>{if(a.length<2)return 0;const m=mean(a);return Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/(a.length-1))};
+function analyse(p,opt){
+  let s=p.sales.slice();
+  if(p.onHand===0){let k=s.length;while(k>0&&s[k-1]===0)k--;if(k>0)s=s.slice(0,k)}
+  const recent=s.slice(-Math.min(4,s.length)),older=s.slice(0,Math.max(0,s.length-recent.length));
+  const demand=older.length?0.7*mean(recent)+0.3*mean(older):mean(recent);
+  const sigma=sd(s);
+  const L=p.lead/7;
+  const safety=opt.z*sigma*Math.sqrt(L);
+  const rop=demand*L+safety;
+  const upTo=demand*(L+opt.cover)+safety;
+  const cover=demand>0?p.onHand/demand:Infinity;
+  const allZero=p.sales.every(x=>x===0);
+  let status;
+  if(allZero&&p.onHand>0)status='dead';
+  else if(p.onHand===0)status='out';
+  else if(p.onHand<=rop)status='now';
+  else if(p.onHand<=rop+demand)status='soon';
+  else if(cover>16)status='over';
+  else status='ok';
+  let qty=0;
+  if(status==='out'||status==='now'||status==='soon'){qty=Math.max(0,upTo-p.onHand);qty=Math.ceil(qty/p.pack)*p.pack}
+  const slowValue=status==='dead'||status==='over'?p.onHand*p.cost:0;
+  const trend=older.length&&mean(older)>0?mean(recent)/mean(older)-1:0;
+  return{...p,demand,sigma,safety,rop,cover,status,qty,orderCost:qty*p.cost,slowValue,trend,recentAvg:mean(recent),olderAvg:mean(older)};
+}
+const ORDER={out:0,now:1,soon:2,ok:3,over:4,dead:5};
+const LABEL={out:'Out of stock',now:'Order now',soon:'Order soon',ok:'Healthy',over:'Overstocked',dead:'Not selling'};
+function run(text,opt){const{rows,errors}=parseCSV(text);return{items:rows.map(r=>analyse(r,opt)).sort((a,b)=>ORDER[a.status]-ORDER[b.status]||a.cover-b.cover),errors}}
+
+function summaryText(items,opt){
+  const urgent=items.filter(i=>i.status==='out'||i.status==='now'),soon=items.filter(i=>i.status==='soon'),slow=items.filter(i=>i.slowValue>0);
+  const rising=items.filter(i=>i.trend>=0.3&&i.status!=='dead').sort((a,b)=>(b.recentAvg-b.olderAvg)-(a.recentAvg-a.olderAvg)).slice(0,2);
+  const out=[];
+  if(urgent.length)out.push(`Order now: ${urgent.map(i=>`${i.name} (${i.qty})`).join(', ')}.`);else out.push('Nothing needs ordering urgently this week.');
+  if(soon.length)out.push(`Plan to order within a week: ${soon.map(i=>i.name).join(', ')}.`);
+  if(rising.length)out.push(`Picking up fast: ${rising.map(i=>`${i.name} (about ${Math.round(i.recentAvg)} a week lately, up from ${Math.round(i.olderAvg)})`).join(' and ')}.`);
+  if(slow.length)out.push(`${money(slow.reduce((s,i)=>s+i.slowValue,0))} is tied up in slow stock, mostly ${slow.sort((a,b)=>b.slowValue-a.slowValue).slice(0,2).map(i=>i.name).join(' and ')}. Consider a promotion and don't reorder these yet.`);
+  out.push(`Total suggested order: ${money(items.reduce((s,i)=>s+i.orderCost,0))}, covering lead time plus ${opt.cover} weeks.`);
+  return out.join('\n\n');
+}
+function toCSV(items){return['sku,name,order_qty,packs,unit_cost,line_cost,status',...items.filter(i=>i.qty>0).map(i=>[i.sku,`"${i.name.replace(/"/g,'""')}"`,i.qty,i.qty/i.pack,i.cost.toFixed(2),i.orderCost.toFixed(2),LABEL[i.status]].join(','))].join('\n')}
+
+let state={items:[]};
+function opts(){return{cover:+$('#cover').value,z:+$('#svc').value}}
+function render(){
+  const opt=opts();$('#coverOut').textContent=opt.cover;
+  const{items,errors}=run($('#csv').value,opt);state.items=items;
+  $('#csvMsg').textContent=errors.length?errors.slice(0,3).join(' · ')+(errors.length>3?` · and ${errors.length-3} more`:''):`${items.length} products read.`;
+  const urgent=items.filter(i=>i.status==='out'||i.status==='now');
+  $('#fNow').textContent=urgent.length;
+  $('#fNowL').textContent=urgent.length===1?'product to order now':'products to order now';
+  $('#fSpend').textContent=money(items.reduce((s,i)=>s+i.orderCost,0));
+  $('#fCash').textContent=money(items.reduce((s,i)=>s+i.slowValue,0));
+  const MAX=20;
+  $('#board').innerHTML=items.length?items.map(i=>{
+    const w=Math.min(i.cover,MAX)/MAX*100,t=Math.min(i.lead/7,MAX)/MAX*100;
+    const wk=i.cover===Infinity?'none sold':i.cover>=MAX?'20+':i.cover.toFixed(1);
+    return`<li><div class="nm">${esc(i.name)}<small><span class="tag ${i.status}">${LABEL[i.status]}</span></small></div><div class="track" role="img" aria-label="${esc(i.name)}: ${i.cover===Infinity?'no recent sales':i.cover.toFixed(1)+' weeks of stock'}, lead time ${(i.lead/7).toFixed(1)} weeks"><div class="bar ${i.status}" style="width:${i.cover===Infinity?100:w}%"></div><div class="tick" style="left:${t}%"></div></div><div class="wk">${wk}</div></li>`}).join(''):'<li class="empty">No products to show. Check the data below.</li>';
+  const buy=items.filter(i=>i.qty>0);
+  $('#po tbody').innerHTML=buy.length?buy.map(i=>`<tr><td>${esc(i.name)}<br><span class="tag ${i.status}">${LABEL[i.status]}</span></td><td class="n">${i.qty}<br><small style="color:var(--mute)">${i.qty/i.pack} × ${i.pack}</small></td><td class="n">${money(i.orderCost)}</td></tr>`).join(''):'<tr><td colspan="3" class="empty">Nothing to order at these settings.</td></tr>';
+  $('#po tfoot').innerHTML=buy.length?`<tr><td>Total</td><td class="n">${buy.reduce((s,i)=>s+i.qty,0)} units</td><td class="n">${money(buy.reduce((s,i)=>s+i.orderCost,0))}</td></tr>`:'';
+  $('#summary').textContent=items.length?summaryText(items.slice(),opt):'Add some data to see a summary.';
+  $('#listMsg').textContent='';
+}
+
+$('#dl').onclick=()=>{
+  const csv=toCSV(state.items);
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='purchase-list.csv';document.body.appendChild(a);a.click();a.remove();$('#listMsg').textContent='Downloaded purchase-list.csv. If nothing appeared, use Copy list instead.'}
+  catch(e){$('#listMsg').textContent='Downloads are blocked here. Use Copy list instead.'}
+};
+$('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(toCSV(state.items));$('#listMsg').textContent='Copied as CSV. Paste into a spreadsheet or email.'}catch(e){$('#listMsg').textContent='Copy is blocked here. Download the CSV instead.'}};
+
+let sampleFn=null;
+const aiReady=()=>!!sampleFn||$('#key').value.trim().length>20;
+function setAI(){$('#aiState').textContent=sampleFn?'Claude is available on this page. Your first request will ask for permission.':'No built-in model on this host.';$('#keyRow').hidden=!!sampleFn}
+async function callLLM(prompt){
+  if(sampleFn){const r=await sampleFn(prompt,{modelTier:'quick'});return r.text}
+  const key=$('#key').value.trim();if(!key)throw new Error('Add an API key first.');
+  const r=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},body:JSON.stringify({model:$('#model').value.trim()||'gpt-5-mini',messages:[{role:'user',content:prompt}]})});
+  if(!r.ok)throw new Error('OpenAI returned '+r.status+'. Check the key and model name.');
+  const j=await r.json();return j.choices?.[0]?.message?.content||'';
+}
+$('#aiBtn').onclick=async()=>{
+  const m=$('#aiMsg'),b=$('#aiBtn');
+  if(!aiReady()){m.textContent='Add an OpenAI API key above, or open this page on claude.ai.';return}
+  b.disabled=true;m.textContent='Writing…';
+  try{
+    const t=await callLLM(`You are writing a short Monday note to a small shop owner about restocking. Rewrite the summary below so it is warm, plain and under 120 words. Keep every product name, quantity and dollar amount exactly as given. Do not add advice that is not in the summary. Plain text only.\n\n${$('#summary').textContent}`);
+    if(t.trim()){$('#summary').textContent=t.trim();m.textContent='Rewritten by AI. Numbers come from the calculations above; check them before acting.'}
+  }catch(e){m.textContent='That did not work: '+(e.message||'unknown error')}
+  b.disabled=false;
+};
+
+let tm;$('#csv').addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(render,250)});
+$('#cover').addEventListener('input',render);$('#svc').addEventListener('change',render);
+$('#reset').onclick=()=>{$('#csv').value=SAMPLE;render()};
+$('#file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const fr=new FileReader();fr.onload=()=>{$('#csv').value=String(fr.result);$('#own').open=true;render()};fr.readAsText(f);e.target.value=''});
+$('#csv').value=SAMPLE;setAI();render();
+if(window.claude&&typeof window.claude.use==='function'){window.claude.use('sample').then(s=>{if(s){sampleFn=s;setAI()}}).catch(()=>{})}
+window.__test={parseCSV,analyse,run,toCSV,summaryText,SAMPLE};
+}
+</script>
+</body>
+</html>
