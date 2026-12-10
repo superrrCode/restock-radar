@@ -59,10 +59,6 @@ The tests check the example shop's statuses, the demand formula, the stock-out r
 - It doesn't know about minimum order values, volume discounts or shelf space.
 - The example shop and all its figures are invented.
 
-## How it was built
-
-I built this with AI pair-programming (Claude), the same way I would help a small business owner build their own tools.
-
 ## License
 
 MIT
