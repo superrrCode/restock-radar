@@ -4,6 +4,16 @@ A small tool that tells a shop owner what to reorder this week, how much to orde
 
 **Live:** https://superrrcode.github.io/restock-radar/
 
+[![CI](https://github.com/superrrCode/restock-radar/actions/workflows/ci.yml/badge.svg)](https://github.com/superrrCode/restock-radar/actions)
+
+![Reorder list for the example shop](docs/restock-radar.png)
+
+```mermaid
+flowchart LR
+  S[8 weeks of sales] --> D[Weekly demand] --> R[Reorder point]
+  L[Lead time and pack size] --> R --> O[Order list in whole packs]
+```
+
 ## The problem
 
 Small shops with hundreds of products usually reorder by eye. Bestsellers run out while the supplier's order is still on its way, and slow products quietly take up shelf space and cash. A spreadsheet can fix this, but most owners don't have time to build one.
